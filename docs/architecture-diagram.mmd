@@ -1,0 +1,43 @@
+```mermaid
+flowchart LR
+    subgraph ClientSide[Client Request Sources]
+        ClientApp[Client Application\n(API Caller / Frontend)]
+    end
+
+    subgraph RouterService[Tenant-Aware MVR Service]
+        Extractor[Request Context Extractor\n(Http Header / Query / Body)]
+        Controller[RouterController\nREST + Proxy Endpoints]
+        PolicySvc[PolicyService\nRouting Policy Engine]
+    end
+
+    subgraph DataPlane[Service Infrastructure]
+        Redis[(Redis\nTenant Policy Store)]
+        subgraph Mesh[Service Mesh / Kubernetes]
+            VersionedSvc1[(Service v1)]
+            VersionedSvc2[(Service v2)]
+            VersionedSvcBeta[(Service v2-beta)]
+        end
+    end
+
+    ClientApp -->|HTTP Request + Tenant Context| Extractor
+    Extractor --> Controller
+    Controller -->|Fetch Policy| PolicySvc
+    PolicySvc -->|Read / Update Policies| Redis
+    PolicySvc -->|Target FQDN + Headers| Controller
+    Controller -->|JSON Response or Reverse Proxy| Mesh
+    Mesh -->|Routes to versioned workloads| VersionedSvc1
+    Mesh --> VersionedSvc2
+    Mesh --> VersionedSvcBeta
+    Controller -->|Audit Logs| Logs[(Console Logging)]
+    PolicySvc -->|Initial Load| JSONFile[tenant-policies.json]
+
+    classDef infra fill:#dff0d8,stroke:#3c763d,stroke-width:1px;
+    classDef router fill:#d9edf7,stroke:#31708f,stroke-width:1px;
+    classDef datastore fill:#f2dede,stroke:#a94442,stroke-width:1px;
+
+    class RouterService router
+    class DataPlane infra
+    class Redis datastore
+    class JSONFile datastore
+```
+

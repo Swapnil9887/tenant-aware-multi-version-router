@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tenant-router-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: tenant-router
+  template:
+    metadata:
+      labels:
+        app: tenant-router
+    spec:
+      containers:
+        - name: tenant-router
+          image: tenant-mvr:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: REDIS_HOST
+              value: redis-service
+            - name: REDIS_PORT
+              value: "6379"
+
+
